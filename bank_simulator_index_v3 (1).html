@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Банківський симулятор</title>
+<style>
+:root{--bg:#101827;--panel:#1b2940;--line:#496486;--text:#edf4ff;--muted:#aebed3;--gold:#ffdf79;--green:#8af0b4}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:24px 14px;background:radial-gradient(ellipse at top,#2c4567 0,#172337 48%,#0d1420 100%);font:16px Arial,sans-serif;color:var(--text)}
+.app{width:min(100%,1050px);margin:auto}
+h1{text-align:center;font-size:clamp(24px,4vw,36px);margin:8px 0 22px}
+.panel{background:linear-gradient(145deg,#1c2b42,#172337);border:1px solid var(--line);border-radius:20px;padding:clamp(15px,3vw,28px);box-shadow:0 20px 55px #0006}
+.intro{max-width:780px;margin:35px auto;text-align:center}
+.rules{text-align:left;line-height:1.75;color:#dce7f7;max-width:680px;margin:22px auto}
+button{border:1px solid #9ce9c0;background:linear-gradient(#41966d,#286b4d);color:white;padding:13px 24px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.12)}button:disabled{opacity:.45;cursor:not-allowed}
+.blue{background:linear-gradient(#4386c8,#2e639d);border-color:#a3cdf7}.secondary{background:#334862;border-color:#7188a8}
+.scene{position:relative;display:grid;grid-template-columns:1fr 1.12fr 1fr;grid-template-areas:"depositor bank borrower" "depositor flow borrower";gap:16px;align-items:stretch;min-height:270px}
+.person{background:linear-gradient(145deg,#263a56,#1d2c43);border:1px solid #526b8c;border-radius:18px;padding:14px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:240px;position:relative;z-index:1}
+.depositor{grid-area:depositor}.borrower{grid-area:borrower}
+.person .role{font-weight:800;font-size:18px;margin-top:8px}
+.person .detail{font-size:13px;color:var(--muted);margin-top:7px;line-height:1.6}
+.person svg{width:min(100%,150px);height:155px;overflow:visible;filter:drop-shadow(0 9px 8px #0005)}
+.person .person-caption{font-size:12px;color:#9fb4ce;margin-top:4px}
+.bank{grid-area:bank;background:linear-gradient(145deg,#20513f,#173c32);border:1px solid #58b98b;border-radius:18px;text-align:center;padding:18px;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:1}
+.bank h2{margin:0 0 9px;color:var(--green);font-size:23px}.bank .balance{font-size:24px;color:var(--gold);font-weight:800;margin:5px 0 9px;font-variant-numeric:tabular-nums}.bank small{color:#d2e8dc;line-height:1.5}
+.flow{grid-area:flow;align-self:center;text-align:center;color:var(--gold);font-weight:700;line-height:1.5;padding:8px;position:relative;z-index:1}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0 12px}
+.stat{background:#202f46;border:1px solid #425a79;border-radius:13px;padding:13px;text-align:center}
+.stat span{display:block;color:var(--muted);font-size:13px;margin-bottom:7px}.stat b{font-size:21px;color:var(--gold);font-variant-numeric:tabular-nums}
+.message{text-align:center;color:#dce8f7;min-height:26px;margin:12px 0}
+.business-area{margin-top:20px;padding-top:17px;border-top:1px solid #405674;text-align:center}
+.business-label{font-size:14px;color:var(--muted);margin-bottom:10px}
+.business{width:min(100%,430px);min-height:100px;border:2px solid #b28b4b;border-radius:16px;background:linear-gradient(#a56b3e 0 18%,#594c3c 18% 100%);box-shadow:inset 0 0 0 5px #0002,0 12px 25px #0004;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:white;padding:15px;margin:auto}
+.business:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-2px)}
+.business strong{font-size:19px;color:#ffeca9}.business .progress{font-weight:800;color:#c5ffd8}.business .hint{font-size:12px;color:#f1e9db}
+.controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:15px 0 3px}
+.result{display:none;text-align:center;border:1px solid #68c99b;background:linear-gradient(145deg,#1b4938,#183528);border-radius:18px;padding:20px;margin-top:18px;color:#dff8e9;box-shadow:0 12px 30px #0004}
+.result h2{margin:0 0 8px;color:#a9f3c7;font-size:24px}
+.result-intro{margin:0 0 16px;color:#d3ebdc}
+.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.result-card{background:#102b23;border:1px solid #4d8c6c;border-radius:13px;padding:14px 10px}
+.result-card span{display:block;color:#b9d7c5;font-size:14px;margin-bottom:8px}
+.result-card strong{display:block;color:#ffdf79;font-size:25px;font-variant-numeric:tabular-nums}
+.result-card small{display:block;color:#c7dfd0;line-height:1.5;margin-top:7px}
+@media(max-width:600px){.result-grid{grid-template-columns:1fr}.result-card{padding:12px}}
+.note{text-align:center;color:#91a5bf;font-size:12px;margin-top:18px}
+.money{position:fixed;z-index:20;left:0;top:0;width:44px;height:28px;border:2px solid #9b7836;border-radius:5px;background:linear-gradient(135deg,#fff0a8,#d5a83f);color:#4c3510;font-weight:900;font-size:13px;display:grid;place-items:center;box-shadow:0 4px 9px #0005;pointer-events:none;animation:fly-money 1.15s cubic-bezier(.22,.7,.3,1) forwards}
+.money:before,.money:after{content:"";position:absolute;inset:4px;border:1px solid #a17a2f;border-radius:3px}
+@keyframes fly-money{0%{transform:translate(0,0) rotate(-12deg) scale(.8);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(370deg) scale(.55);opacity:0}}
+@media(max-width:680px){body{padding:12px 8px}.scene{grid-template-columns:1fr 1fr;grid-template-areas:"bank bank" "depositor borrower" "flow flow"}.person{min-height:215px}.person svg{height:130px}.stats{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.scene{grid-template-columns:1fr;grid-template-areas:"bank" "depositor" "borrower" "flow"}.person{min-height:190px}}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>🏦 БАНКІВСЬКИЙ СИМУЛЯТОР</h1>
+<section id="intro" class="panel intro">
+<h2>Як працює гра</h2>
+<div class="rules">
+<p>1. Вкладник передає банку <b>1000$</b>. Банк має повернути йому <b>1020$</b>.</p>
+<p>2. Банк видає позичальнику кредит <b>1000$</b>.</p>
+<p>3. Позичальник працює та повертає кредит — <b>1100$</b>.</p>
+<p>4. Натискай на кнопку «Заробіток бізнесу»: кожне натискання додає <b>10$</b>, доки сума не досягне <b>1100$</b>.</p>
+<p>5. Після цього натисни «Погасити кредит», щоб побачити переказ грошей до банку.</p>
+</div>
+<button id="start">Почати гру</button>
+</section>
+<section id="game" class="panel" hidden>
+<div class="scene" id="scene">
+<div class="person depositor" id="depositor">
+<svg viewBox="0 0 150 170" role="img" aria-label="Людина-вкладник">
+<ellipse cx="75" cy="160" rx="40" ry="6" fill="#0b1420" opacity=".35"/>
+<path d="M49 78 Q75 62 101 78 L112 145 Q75 158 38 145Z" fill="#4e91c7" stroke="#b9d8f0" stroke-width="2"/>
+<path d="M57 83 L75 111 L93 83" fill="#f3f6fa"/><path d="M75 111 L68 145 L82 145Z" fill="#d7a84c"/>
+<path d="M51 85 L30 120 Q26 127 33 132 L43 136 L62 104" fill="#e8b58f" stroke="#9b654e" stroke-width="2"/>
+<path d="M99 85 L120 119 Q125 128 117 133 L108 136 L89 104" fill="#e8b58f" stroke="#9b654e" stroke-width="2"/>
+<rect x="61" y="139" width="12" height="22" rx="4" fill="#263c59"/><rect x="78" y="139" width="12" height="22" rx="4" fill="#263c59"/>
+<path d="M57 25 Q58 7 76 8 Q96 9 95 31 L92 55 Q88 72 74 72 Q59 70 55 51Z" fill="#e8b58f" stroke="#9b654e" stroke-width="2"/>
+<path d="M54 34 Q48 7 76 5 Q103 5 99 37 L91 26 Q76 31 60 24Z" fill="#49372f"/>
+<circle cx="68" cy="42" r="2.5" fill="#26313e"/><circle cx="84" cy="42" r="2.5" fill="#26313e"/><path d="M69 55 Q76 61 84 54" fill="none" stroke="#8e4e43" stroke-width="2" stroke-linecap="round"/>
+</svg>
+<div class="role">Вкладник</div><div class="detail">Вклад: 1000$<br>Виплата: 1020$</div><div class="person-caption">Передає заощадження банку</div>
+</div>
+<div class="bank" id="bank">
+<h2>🏦 БАНК</h2><div class="balance" id="bankBalance">Рахунок: 0$</div><small>Приймає вклад та видає кредит</small>
+</div>
+<div class="person borrower" id="borrower">
+<svg viewBox="0 0 150 170" role="img" aria-label="Людина-позичальник">
+<ellipse cx="75" cy="160" rx="40" ry="6" fill="#0b1420" opacity=".35"/>
+<path d="M48 78 Q75 63 102 78 L113 145 Q75 157 37 145Z" fill="#a96c4e" stroke="#e9bd9e" stroke-width="2"/>
+<path d="M58 82 L75 109 L92 82 L87 145 L63 145Z" fill="#f1d7a7"/>
+<path d="M75 109 L68 145 L82 145Z" fill="#4c6d91"/>
+<path d="M51 86 L28 119 Q24 128 33 133 L43 136 L63 105" fill="#bd815f" stroke="#81503e" stroke-width="2"/>
+<path d="M99 86 L122 119 Q126 128 117 133 L107 136 L87 105" fill="#bd815f" stroke="#81503e" stroke-width="2"/>
+<rect x="61" y="139" width="12" height="22" rx="4" fill="#263c59"/><rect x="78" y="139" width="12" height="22" rx="4" fill="#263c59"/>
+<path d="M54 26 Q55 7 76 8 Q97 9 96 32 L92 54 Q88 72 74 72 Q59 70 55 51Z" fill="#bd815f" stroke="#81503e" stroke-width="2"/>
+<path d="M52 34 Q48 8 75 5 Q101 5 99 34 L92 25 Q78 31 59 24Z" fill="#302b2b"/>
+<circle cx="68" cy="42" r="2.5" fill="#26313e"/><circle cx="84" cy="42" r="2.5" fill="#26313e"/><path d="M68 55 Q76 60 84 54" fill="none" stroke="#78453b" stroke-width="2" stroke-linecap="round"/>
+</svg>
+<div class="role">Позичальник</div><div class="detail">Кредит: 1000$<br>До повернення: 1100$</div><div class="person-caption">Отримує кредит і веде бізнес</div>
+</div>
+<div class="flow" id="flow">Очікування переказу коштів…</div>
+</div>
+<div class="stats">
+<div class="stat"><span>Заробіток бізнесу</span><b id="clickTotal">0$</b></div>
+<div class="stat"><span>Сума повернення кредиту</span><b id="loanTotal">1100$</b></div>
+</div>
+<div class="message" id="message">Підготовка переказу 1000$…</div>
+<div class="controls">
+<button class="blue" id="settle" disabled>Погасити кредит</button>
+<button class="secondary" id="restart" hidden>Почати заново</button>
+</div>
+<div class="result" id="result" role="status" aria-live="polite">
+<h2>🎉 Підсумки гри</h2>
+<p class="result-intro">Усі розрахунки завершено. Ось скільки отримав кожен учасник:</p>
+<div class="result-grid">
+<div class="result-card"><span>🏦 Банк</span><strong>+80$</strong><small>Отримав 1100$ від позичальника та виплатив вкладнику 1020$. Чистий прибуток — 80$.</small></div>
+<div class="result-card"><span>💰 Вкладник</span><strong>1020$</strong><small>Отримав назад вклад 1000$ і ще 20$ доходу.</small></div>
+<div class="result-card"><span>🧑‍💼 Позичальник</span><strong>1000$</strong><small>Отримав кредит 1000$. Бізнес заробив 1100$, які пішли на повернення кредиту.</small></div>
+</div>
+</div>
+<div class="business-area">
+<div class="business-label">Натискай, щоб заробляти кошти для повернення кредиту</div>
+<button class="business" id="business" disabled>
+<strong>💼 ЗАРОБІТОК БІЗНЕСУ</strong>
+<span class="progress" id="progress">Зароблено: 0$ / 1100$</span>
+<span class="hint" id="hint">Бізнес готується до роботи</span>
+</button>
+</div>
+</section>
+<p class="note">Навчальна гра про вклад, кредит і прибуток. Усі суми умовні.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const MAX=1100,STEP=10;
+let stage="intro",earned=0,transferTime=0,settleTime=0,last=0,moneyTimer=null;
+function update(){
+ $("progress").textContent=`Зароблено: ${earned}$ / ${MAX}$`;
+ $("clickTotal").textContent=`${earned}$`;
+ $("loanTotal").textContent="1100$";
+ $("business").disabled=stage!=="working"||earned>=MAX;
+ $("settle").disabled=stage!=="working"||earned<MAX;
+ $("hint").textContent=stage==="working"?(earned<MAX?"Кожне натискання додає 10$":"Ліміт 1100$ досягнуто"):"Бізнес готується до роботи";
+ $("settle").hidden=stage==="done";
+ $("restart").hidden=stage!=="done";
+ $("result").style.display=stage==="done"?"block":"none";
+ $("bankBalance").textContent=stage==="done"?"Прибуток: +80$":"Рахунок: 0$";
+}
+function flyMoney(count=8){
+ const from=$("borrower").getBoundingClientRect(),to=$("bank").getBoundingClientRect();
+ const sx=from.left+from.width*.5, sy=from.top+from.height*.52;
+ const ex=to.left+to.width*.5, ey=to.top+to.height*.55;
+ for(let i=0;i<count;i++){
+  setTimeout(()=>{
+   const bill=document.createElement("div");bill.className="money";bill.textContent="$";
+   bill.style.left=(sx-22+(Math.random()*24-12))+"px";
+   bill.style.top=(sy-14+(Math.random()*24-12))+"px";
+   bill.style.setProperty("--dx",(ex-sx)+"px");
+   bill.style.setProperty("--dy",(ey-sy)+"px");
+   document.body.appendChild(bill);
+   bill.addEventListener("animationend",()=>bill.remove(),{once:true});
+  },i*115);
+ }
+}
+function animate(now){
+ if(stage==="intro"||stage==="done")return;
+ const dt=Math.min((now-last)/1000||0,.05);last=now;
+ if(stage==="transfer"){
+  transferTime+=dt;
+  $("flow").textContent=transferTime<1.5?"💵 Вкладник передає 1000$ банку…":transferTime<3?"💵 Банк видає 1000$ позичальнику…":"🏢 Позичальник запускає бізнес…";
+  $("message").textContent="Відбувається передача коштів між учасниками.";
+  if(transferTime>=4){stage="working";$("flow").textContent="Кредит видано — бізнес працює";$("message").textContent="Заробляй кошти кнопкою внизу сторінки.";update();}
+ }else if(stage==="settling"){
+  settleTime+=dt;
+  $("flow").textContent=settleTime<1.5?"💸 Позичальник повертає гроші банку…":"💵 Банк виплачує вкладнику 1020$…";
+  $("message").textContent="Дивись, як гроші повертаються від позичальника до банку.";
+  if(settleTime>=3){stage="done";$("flow").textContent="✅ Усі розрахунки завершено";$("message").textContent="Дякуємо за гру!";update();}
+ }
+ if(stage!=="done")requestAnimationFrame(animate);
+}
+$("start").onclick=()=>{
+ $("intro").hidden=true;$("game").hidden=false;
+ stage="transfer";earned=0;transferTime=0;settleTime=0;last=performance.now();update();requestAnimationFrame(animate);
+};
+$("business").onclick=()=>{
+ if(stage!=="working"||earned>=MAX)return;
+ earned=Math.min(MAX,earned+STEP);
+ $("message").textContent=`Бізнес заробив ще 10$. Загальний заробіток: ${earned}$.`;
+ update();
+};
+$("settle").onclick=()=>{
+ if(stage!=="working"||earned<MAX)return;
+ stage="settling";settleTime=0;last=performance.now();flyMoney(12);update();requestAnimationFrame(animate);
+};
+$("restart").onclick=()=>{
+ stage="transfer";earned=0;transferTime=0;settleTime=0;last=performance.now();update();requestAnimationFrame(animate);
+};
+</script>
+</body></html>
